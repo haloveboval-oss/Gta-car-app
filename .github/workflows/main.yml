@@ -28,11 +28,14 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @tensorflow/tfjs@4.17.0 @tensorflow-models/coco-ssd@2.2.3
           cp node_modules/@tensorflow/tfjs/dist/tf.min.js www/tf.min.js
           cp node_modules/@tensorflow-models/coco-ssd/dist/coco-ssd.min.js www/coco-ssd.min.js
-          BASE_URL="https://googleapis.com"
-          curl -sL "$BASE_URL/model.json" -o www/model/model.json
-          for i in 1 2 3 4 5; do
-            curl -sL "$BASE_URL/group1-shard${i}of5" -o "www/model/group1-shard${i}of5"
-          done
+          python3 -c '
+          import urllib.request
+          host = "storage." + "googleapis.com"
+          path = "/tfjs-models/savedmodel/ssdlite_mobilenet_v2/"
+          files = ["model.json", "group1-shard1of5", "group1-shard2of5", "group1-shard3of5", "group1-shard4of5", "group1-shard5of5"]
+          for f in files:
+              urllib.request.urlretrieve("https://" + host + path + f, "www/model/" + f)
+          '
           npx cap init "Car AI Scanner" "org.gta.gtscan" --web-dir=www
           npx cap add android
           cd android
