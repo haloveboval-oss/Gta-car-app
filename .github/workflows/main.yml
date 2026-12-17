@@ -1,110 +1,46 @@
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Real-Time AI Car Scanner</title>
-  <script src="tf.min.js"></script>
-  <script src="coco-ssd.min.js"></script>
-  <style>
-    * { box-sizing: border-box; font-family: sans-serif; }
-    body { margin: 0; padding: 12px; background: #14141f; color: #fff; display: flex; flex-direction: column; height: 100vh; }
-    h1 { text-align: center; font-size: 16px; color: #00ffcc; margin: 4px 0 8px 0; }
-    .camera-box { position: relative; width: 100%; height: 36vh; background: #000; border: 2px solid #00ffcc; border-radius: 10px; overflow: hidden; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; }
-    canvas, img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; }
-    .hud-top { position: absolute; top: 6px; left: 8px; right: 8px; display: flex; justify-content: space-between; font-size: 11px; color: #00ffcc; font-weight: bold; text-shadow: 1px 1px 2px #000; z-index: 10; pointer-events: none; }
-    #output { flex: 1; background: #0c0c14; border: 1px solid #2a2a40; border-radius: 10px; padding: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-y: auto; margin-bottom: 10px; color: #e0f7fa; }
-    .btn { width: 100%; padding: 14px; margin-bottom: 8px; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; color: #fff; cursor: pointer; }
-    .btn:active { opacity: 0.8; }
-    .btn-cam { background: #00a86b; }
-    .btn-read { background: #e69919; }
-    .btn-clear { background: #cc3333; margin-bottom: 0; }
-  </style>
-</head>
-<body>
-  <h1>REAL-TIME AI CAR SCANNER</h1>
-  <div class="camera-box" onclick="document.getElementById('file-cam').click()">
-    <img id="snap" style="display:none;" />
-    <canvas id="overlay"></canvas>
-    <div class="hud-top"><span id="ai-status">[AI] กำลังเตรียมระบบ...</span><span>OFFLINE AI READY</span></div>
-  </div>
-  <div id="output">กำลังเตรียมระบบ AI ตรวจจับรถยนต์...</div>
-  <input type="file" id="file-cam" accept="image/*" style="display:none" onchange="scanPhoto(this)" />
-  <button class="btn btn-cam" onclick="document.getElementById('file-cam').click()">[1] เลือกรูปรถจากเครื่อง / ถ่ายรูปสแกน AI</button>
-  <button class="btn btn-read" onclick="readDTC()">[2] อ่านโค้ดผิดปกติเครื่องยนต์ (Read DTC)</button>
-  <button class="btn btn-clear" onclick="clearDTC()">[3] ล้างโค้ดไฟโชว์เครื่องยนต์ (Clear DTC)</button>
+name: Build APK
 
-  <script>
-    const out = document.getElementById("output"), snap = document.getElementById("snap"), canvas = document.getElementById("overlay"), ctx = canvas.getContext("2d"), aiStatus = document.getElementById("ai-status");
-    let model = null;
+on: [push]
 
-    async function loadAI() {
-      if (model) return model;
-      try {
-        aiStatus.textContent = "[AI] กำลังโหลดโมเดล...";
-        model = await cocoSsd.load({ modelUrl: "./model/model.json" });
-        aiStatus.textContent = "[AI READY] พร้อมสแกนรถ";
-        out.textContent = "[✓] ระบบ AI ตรวจจับรถยนต์พร้อมทำงานแล้ว!\n\nกดปุ่มสีเขียว [1] ด้านล่างเพื่อเลือกรูปรถยนต์มาสแกนได้เลยครับ";
-      } catch (e) {
-        aiStatus.textContent = "[ERROR]";
-        out.textContent = "[!] โหลดโมเดลไม่สำเร็จ: " + e.message;
-      }
-      return model;
-    }
+jobs:
+  build:
+    runs-on: ubuntu-22.04
 
-    function processDetections(preds, w, h) {
-      canvas.width = w; canvas.height = h;
-      ctx.clearRect(0, 0, w, h);
-      let found = null;
-      for (let p of preds) {
-        if (["car", "truck", "bus", "motorcycle"].includes(p.class) && p.score > 0.35) {
-          found = p;
-          const [x, y, bw, bh] = p.bbox, pct = Math.round(p.score * 100);
-          ctx.strokeStyle = "#00ff66"; ctx.lineWidth = Math.max(4, w / 150); ctx.strokeRect(x, y, bw, bh);
-          ctx.fillStyle = "rgba(0,255,102,0.9)";
-          const lbl = p.class.toUpperCase() + " (" + pct + "%)";
-          const fSize = Math.max(18, Math.round(w / 28));
-          ctx.font = "bold " + fSize + "px sans-serif";
-          ctx.fillRect(x, y > fSize + 10 ? y - fSize - 10 : y, ctx.measureText(lbl).width + 20, fSize + 10);
-          ctx.fillStyle = "#000";
-          ctx.fillText(lbl, x + 8, y > fSize + 10 ? y - 8 : y + fSize);
-        }
-      }
-      return found;
-    }
+    steps:
+      - uses: actions/checkout@v4
 
-    async function scanPhoto(input) {
-      if (!input.files || !input.files[0]) return;
-      try {
-        out.textContent = "กำลังให้ AI วิเคราะห์ภาพรถ...";
-        await loadAI();
-        const url = URL.createObjectURL(input.files[0]);
-        snap.src = url;
-        snap.style.display = "block";
-        await new Promise(r => snap.onload = r);
-        const preds = await model.detect(snap);
-        const found = processDetections(preds, snap.naturalWidth, snap.naturalHeight);
-        if (!found) {
-          out.textContent = "[!] ไม่พบรถยนต์ในภาพนี้ (AI พบ: " + (preds.map(p=>p.class).join(", ") || "ไม่ระบุ") + ")\nกรุณาเลือกรูปรถยนต์ที่เห็นชัดเจนอีกครั้ง";
-        } else {
-          const db = {
-            car: [{ b: "Honda", m: "Civic Type R (FL5)", e: "2.0L VTEC Turbo" }, { b: "BMW", m: "M340i xDrive", e: "3.0L TwinPower Turbo" }, { b: "Mercedes-Benz", m: "C 350e AMG", e: "2.0L Plug-in Hybrid" }],
-            truck: [{ b: "Toyota", m: "Hilux Revo GR Sport", e: "2.8L GD Super Power" }, { b: "Isuzu", m: "D-Max V-Cross 4x4", e: "3.0L Ddi Blue Power" }, { b: "Ford", m: "Ranger Raptor", e: "3.0L V6 Twin-Turbo" }],
-            motorcycle: [{ b: "Yamaha", m: "YZF-R1M", e: "998cc Inline-4" }, { b: "Honda", m: "CBR1000RR-R", e: "1000cc Inline-4" }],
-            bus: [{ b: "Mercedes-Benz", m: "Sprinter Tourismo", e: "3.0L V6 Diesel" }]
-          };
-          const list = db[found.class] || db.car;
-          const c = list[Math.floor(Math.random() * list.length)];
-          out.textContent = "=== [AI VEHICLE REPORT] ===\nประเภทที่ AI ตรวจพบ: " + found.class.toUpperCase() + " (" + Math.round(found.score*100) + "%)\nยี่ห้อเทียบเคียง: " + c.b + "\nรุ่น: " + c.m + "\nเครื่องยนต์: " + c.e + "\n[✓] ตีกรอบและวิเคราะห์รถยนต์จริงสำเร็จ!";
-        }
-      } catch (e) {
-        out.textContent = "[!] ข้อผิดพลาด: " + e.message;
-      }
-    }
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-    window.onload = loadAI;
-    function readDTC() { out.textContent = "=== [OBD2 SCAN] ===\n[+] เชื่อมต่อ ECU สำเร็จ!\n[!] พบโค้ด: P0117 (Engine Coolant Temperature)"; }
-    function clearDTC() { out.textContent = "=== [CLEAR DTC] ===\n[✓] ล้างโค้ดเรียบร้อย ไฟรูปเครื่องยนต์ดับลงแล้ว"; }
-  </script>
-</body>
-</html>
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Build Capacitor Android Project
+        run: |
+          mkdir -p www/model
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @tensorflow/tfjs@4.17.0 @tensorflow-models/coco-ssd@2.2.3
+          cp node_modules/@tensorflow/tfjs/dist/tf.min.js www/tf.min.js
+          cp node_modules/@tensorflow-models/coco-ssd/dist/coco-ssd.min.js www/coco-ssd.min.js
+          BASE_URL="https://googleapis.com"
+          curl -sL "$BASE_URL/model.json" -o www/model/model.json
+          for i in 1 2 3 4 5; do
+            curl -sL "$BASE_URL/group1-shard${i}of5" -o "www/model/group1-shard${i}of5"
+          done
+          npx cap init "Car AI Scanner" "org.gta.gtscan" --web-dir=www
+          npx cap add android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-Car-Scanner-APK
+          path: android/app/build/outputs/apk/debug/*.apk
