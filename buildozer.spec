@@ -4,7 +4,7 @@
 # See the end of the file for more details and warnings about common mistakes.
 
 [app]
-android.build_tools = 34.0.0
+android.build_tools_version = 34.0.0
 
 # (str) Title of your application
 title = gta6 scanner
