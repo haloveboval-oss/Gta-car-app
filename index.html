@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Real-Time AI Car Scanner</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="tf.min.js"></script>
+  <script src="coco-ssd.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: sans-serif; }
     body { margin: 0; padding: 12px; background: #14141f; color: #fff; display: flex; flex-direction: column; height: 100vh; }
@@ -26,9 +26,9 @@
   <div class="camera-box" onclick="document.getElementById('file-cam').click()">
     <img id="snap" style="display:none;" />
     <canvas id="overlay"></canvas>
-    <div class="hud-top"><span id="ai-status">[AI] กำลังเตรียมระบบ...</span><span>COCO-SSD AI</span></div>
+    <div class="hud-top"><span id="ai-status">[AI] กำลังเตรียมระบบ...</span><span>OFFLINE AI READY</span></div>
   </div>
-  <div id="output">กำลังโหลดโมเดล AI ตรวจจับรถยนต์...</div>
+  <div id="output">กำลังเตรียมระบบ AI ตรวจจับรถยนต์...</div>
   <input type="file" id="file-cam" accept="image/*" style="display:none" onchange="scanPhoto(this)" />
   <button class="btn btn-cam" onclick="document.getElementById('file-cam').click()">[1] เลือกรูปรถจากเครื่อง / ถ่ายรูปสแกน AI</button>
   <button class="btn btn-read" onclick="readDTC()">[2] อ่านโค้ดผิดปกติเครื่องยนต์ (Read DTC)</button>
@@ -40,10 +40,15 @@
 
     async function loadAI() {
       if (model) return model;
-      aiStatus.textContent = "[AI] กำลังดาวน์โหลดโมเดล...";
-      model = await cocoSsd.load();
-      aiStatus.textContent = "[AI READY] พร้อมสแกนรถ";
-      out.textContent = "[✓] ระบบ AI ตรวจจับรถยนต์พร้อมทำงานแล้ว!\n\nกดปุ่มสีเขียว [1] ด้านล่างเพื่อเลือกรูปรถยนต์หรือถ่ายภาพสแกนได้เลยครับ";
+      try {
+        aiStatus.textContent = "[AI] กำลังโหลดโมเดล...";
+        model = await cocoSsd.load({ modelUrl: "./model/model.json" });
+        aiStatus.textContent = "[AI READY] พร้อมสแกนรถ";
+        out.textContent = "[✓] ระบบ AI ตรวจจับรถยนต์พร้อมทำงานแล้ว!\n\nกดปุ่มสีเขียว [1] ด้านล่างเพื่อเลือกรูปรถยนต์มาสแกนได้เลยครับ";
+      } catch (e) {
+        aiStatus.textContent = "[ERROR]";
+        out.textContent = "[!] โหลดโมเดลไม่สำเร็จ: " + e.message;
+      }
       return model;
     }
 
