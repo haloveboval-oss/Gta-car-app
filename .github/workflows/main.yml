@@ -23,8 +23,10 @@ jobs:
 
       - name: Prepare Android SDK & Spec
         run: |
-          sudo mkdir -p $ANDROID_HOME/tools
-          sudo ln -sfn $ANDROID_HOME/cmdline-tools/latest/bin $ANDROID_HOME/tools/bin
+          sudo mkdir -p $ANDROID_HOME/tools/bin
+          echo '#!/bin/bash' | sudo tee $ANDROID_HOME/tools/bin/sdkmanager
+          echo 'exec /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "$@"' | sudo tee -a $ANDROID_HOME/tools/bin/sdkmanager
+          sudo chmod +x $ANDROID_HOME/tools/bin/sdkmanager
           yes | $ANDROID_HOME/tools/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
           python3 -c '
           with open("buildozer.spec", "r") as f:
