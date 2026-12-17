@@ -23,13 +23,13 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev uuid-dev wget
+          sudo apt-get install -y git zip unzip python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev uuid-dev
           pip install --upgrade pip
           pip install buildozer==1.5.0 cython==0.29.36 setuptools
 
-      - name: Prepare Android SDK, Font & Spec
+      - name: Prepare Android SDK & Spec
         run: |
-          wget -q https://github.com -O NotoSansThai-Regular.ttf || true
+          rm -f NotoSansThai-Regular.ttf
           sudo mkdir -p $ANDROID_HOME/tools/bin
           echo '#!/bin/bash' | sudo tee $ANDROID_HOME/tools/bin/sdkmanager
           echo 'exec /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "$@"' | sudo tee -a $ANDROID_HOME/tools/bin/sdkmanager
@@ -41,20 +41,19 @@ jobs:
               lines = f.readlines()
           new_lines = []
           for line in lines:
-              if line.strip().startswith("requirements"):
+              s = line.strip()
+              if s.startswith("requirements"):
                   line = line.replace("python3,kivy", "python3==3.10.12,kivy==2.3.0")
-              if line.strip().startswith("source.include_exts"):
-                  line = "source.include_exts = py,png,jpg,kv,atlas,ttf\n"
-              if not any(line.strip().startswith(k) for k in ["android.sdk_path", "android.api", "android.ndk", "android.ndk_api", "android.build_tools_version", "p4a.branch", "log_level", "android.accept_sdk_license", "android.archs"]):
+              if not any(s.startswith(k) for k in ["android.sdk_path", "android.api", "android.ndk", "android.ndk_api", "android.build_tools_version", "p4a.branch", "log_level", "android.accept_sdk_license", "android.archs"]):
                   new_lines.append(line)
-              if line.strip() == "[app]":
+              if s == "[app]":
                   new_lines.append("android.sdk_path = /usr/local/lib/android/sdk\n")
                   new_lines.append("android.api = 31\n")
                   new_lines.append("android.ndk = 25b\n")
                   new_lines.append("android.ndk_api = 21\n")
                   new_lines.append("android.build_tools_version = 34.0.0\n")
                   new_lines.append("android.accept_sdk_license = True\n")
-                  new_lines.append("android.archs = arm64-v8a, armeabi-v7a\n")
+                  new_lines.append("android.archs = arm64-v8a\n")
                   new_lines.append("p4a.branch = release-2024.01.21\n")
                   new_lines.append("log_level = 2\n")
           with open("buildozer.spec", "w") as f:
