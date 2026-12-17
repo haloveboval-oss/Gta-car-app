@@ -9,10 +9,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          python-version: '3.10'
+          node-version: '20'
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -20,52 +20,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies
+      - name: Build Capacitor Android Project
         run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev uuid-dev
-          pip install --upgrade pip
-          pip install buildozer==1.5.0 cython==0.29.36 setuptools
-
-      - name: Prepare Android SDK & Spec
-        run: |
-          rm -f NotoSansThai-Regular.ttf
-          sudo mkdir -p $ANDROID_HOME/tools/bin
-          echo '#!/bin/bash' | sudo tee $ANDROID_HOME/tools/bin/sdkmanager
-          echo 'exec /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "$@"' | sudo tee -a $ANDROID_HOME/tools/bin/sdkmanager
-          sudo chmod +x $ANDROID_HOME/tools/bin/sdkmanager
-          yes | $ANDROID_HOME/tools/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/tools/bin/sdkmanager "build-tools;34.0.0" "platforms;android-31"
-          python3 -c '
-          with open("buildozer.spec", "r") as f:
-              lines = f.readlines()
-          new_lines = []
-          for line in lines:
-              s = line.strip()
-              if s.startswith("requirements"):
-                  line = line.replace("python3,kivy", "python3==3.10.12,kivy==2.3.0")
-              if not any(s.startswith(k) for k in ["android.sdk_path", "android.api", "android.ndk", "android.ndk_api", "android.build_tools_version", "p4a.branch", "log_level", "android.accept_sdk_license", "android.archs"]):
-                  new_lines.append(line)
-              if s == "[app]":
-                  new_lines.append("android.sdk_path = /usr/local/lib/android/sdk\n")
-                  new_lines.append("android.api = 31\n")
-                  new_lines.append("android.ndk = 25b\n")
-                  new_lines.append("android.ndk_api = 21\n")
-                  new_lines.append("android.build_tools_version = 34.0.0\n")
-                  new_lines.append("android.accept_sdk_license = True\n")
-                  new_lines.append("android.archs = arm64-v8a\n")
-                  new_lines.append("p4a.branch = release-2024.01.21\n")
-                  new_lines.append("log_level = 2\n")
-          with open("buildozer.spec", "w") as f:
-              f.writelines(new_lines)
-          '
-
-      - name: Build with Buildozer
-        run: |
-          yes | buildozer android debug
+          mkdir -p www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Car AI Scanner" "org.gta.gtscan" --web-dir=www
+          npx cap add android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GTA-Car-Scanner-APK
-          path: bin/*.apk
+          path: android/app/build/outputs/apk/debug/*.apk
