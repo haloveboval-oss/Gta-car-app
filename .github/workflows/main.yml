@@ -23,7 +23,9 @@ jobs:
 
       - name: Prepare Android SDK & Spec
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
+          sudo mkdir -p $ANDROID_HOME/tools
+          sudo ln -sfn $ANDROID_HOME/cmdline-tools/latest/bin $ANDROID_HOME/tools/bin
+          yes | $ANDROID_HOME/tools/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
           python3 -c '
           with open("buildozer.spec", "r") as f:
               lines = f.readlines()
@@ -31,13 +33,14 @@ jobs:
           for line in lines:
               if line.strip().startswith("requirements"):
                   line = line.replace("python3,kivy", "python3==3.11.5,kivy==2.3.0")
-              if not any(line.strip().startswith(k) for k in ["android.sdk_path", "android.api", "android.ndk", "android.build_tools_version", "p4a.branch", "log_level"]):
+              if not any(line.strip().startswith(k) for k in ["android.sdk_path", "android.api", "android.ndk", "android.build_tools_version", "p4a.branch", "log_level", "android.accept_sdk_license"]):
                   new_lines.append(line)
               if line.strip() == "[app]":
                   new_lines.append("android.sdk_path = /usr/local/lib/android/sdk\n")
                   new_lines.append("android.api = 33\n")
                   new_lines.append("android.ndk = 25b\n")
                   new_lines.append("android.build_tools_version = 34.0.0\n")
+                  new_lines.append("android.accept_sdk_license = True\n")
                   new_lines.append("p4a.branch = release-2024.01.21\n")
                   new_lines.append("log_level = 2\n")
           with open("buildozer.spec", "w") as f:
