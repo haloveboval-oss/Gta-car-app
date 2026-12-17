@@ -38,6 +38,7 @@ jobs:
           '
           npx cap init "Car AI Scanner" "org.gta.gtscan" --web-dir=www
           npx cap add android
+          sed -i 's/android {/android {\n    aaptOptions { noCompress "" }/' android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
