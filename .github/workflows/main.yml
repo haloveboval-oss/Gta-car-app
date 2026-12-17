@@ -21,16 +21,20 @@ jobs:
           pip install --upgrade pip
           pip install buildozer==1.5.0 cython==0.29.36 setuptools
 
-      - name: Prepare Android SDK
+      - name: Prepare Android SDK & Spec
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
           sed -i '/android.sdk_path/d' buildozer.spec
-          sed -i '/android.ndk_path/d' buildozer.spec
           sed -i '/android.api/d' buildozer.spec
           sed -i '/android.build_tools_version/d' buildozer.spec
+          sed -i '/p4a.branch/d' buildozer.spec
+          sed -i '/log_level/d' buildozer.spec
+          sed -i 's/requirements = python3,kivy/requirements = python3==3.11.5,kivy==2.3.0/g' buildozer.spec
           echo "android.sdk_path = $ANDROID_HOME" >> buildozer.spec
           echo "android.api = 33" >> buildozer.spec
           echo "android.build_tools_version = 34.0.0" >> buildozer.spec
+          echo "p4a.branch = release-2024.01.21" >> buildozer.spec
+          echo "log_level = 1" >> buildozer.spec
 
       - name: Build with Buildozer
         run: |
