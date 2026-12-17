@@ -4,7 +4,7 @@
 # See the end of the file for more details and warnings about common mistakes.
 
 [app]
-android.build_tools_version = 34.0.0
+
 
 # (str) Title of your application
 title = gta6 scanner
@@ -79,7 +79,8 @@ osx.kivy_version = 2.2.0
 
 #
 # Android specific
-#
+android.build_tools_version = 34.0.0
+
 
 # (bool) Indicate if the application should be fullscreen or not
 fullscreen = 0
