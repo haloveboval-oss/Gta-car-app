@@ -34,7 +34,7 @@ jobs:
           echo 'exec /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "$@"' | sudo tee -a $ANDROID_HOME/tools/bin/sdkmanager
           sudo chmod +x $ANDROID_HOME/tools/bin/sdkmanager
           yes | $ANDROID_HOME/tools/bin/sdkmanager --licenses || true
-          $ANDROID_HOME/tools/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
+          $ANDROID_HOME/tools/bin/sdkmanager "build-tools;34.0.0" "platforms;android-34"
           python3 -c '
           with open("buildozer.spec", "r") as f:
               lines = f.readlines()
@@ -46,7 +46,7 @@ jobs:
                   new_lines.append(line)
               if line.strip() == "[app]":
                   new_lines.append("android.sdk_path = /usr/local/lib/android/sdk\n")
-                  new_lines.append("android.api = 33\n")
+                  new_lines.append("android.api = 34\n")
                   new_lines.append("android.ndk = 25b\n")
                   new_lines.append("android.ndk_api = 21\n")
                   new_lines.append("android.build_tools_version = 34.0.0\n")
