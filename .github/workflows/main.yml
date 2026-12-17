@@ -19,7 +19,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
           pip install --upgrade pip
-          pip install buildozer cython==0.29.36 setuptools
+          pip install buildozer==1.5.0 cython==0.29.36 setuptools
+
+      - name: Prepare Android SDK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platforms;android-33"
+          sed -i '/android.sdk_path/d' buildozer.spec
+          sed -i '/android.ndk_path/d' buildozer.spec
+          sed -i '/android.api/d' buildozer.spec
+          sed -i '/android.build_tools_version/d' buildozer.spec
+          echo "android.sdk_path = $ANDROID_HOME" >> buildozer.spec
+          echo "android.api = 33" >> buildozer.spec
+          echo "android.build_tools_version = 34.0.0" >> buildozer.spec
 
       - name: Build with Buildozer
         run: |
