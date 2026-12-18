@@ -32,13 +32,19 @@ jobs:
           import urllib.request
           host = "storage." + "googleapis.com"
           path = "/tfjs-models/savedmodel/ssdlite_mobilenet_v2/"
-          files = ["model.json", "group1-shard1of5", "group1-shard2of5", "group1-shard3of5", "group1-shard4of5", "group1-shard5of5"]
-          for f in files:
-              urllib.request.urlretrieve("https://" + host + path + f, "www/model/" + f)
+          urllib.request.urlretrieve("https://" + host + path + "model.json", "www/model/model.json")
+          with open("www/model/model.json", "r") as f:
+              txt = f.read()
+          for i in range(1, 6):
+              old_name = f"group1-shard{i}of5"
+              new_name = f"group1-shard{i}of5.bin"
+              urllib.request.urlretrieve("https://" + host + path + old_name, "www/model/" + new_name)
+              txt = txt.replace(old_name, new_name)
+          with open("www/model/model.json", "w") as f:
+              f.write(txt)
           '
           npx cap init "Car AI Scanner" "org.gta.gtscan" --web-dir=www
           npx cap add android
-          sed -i 's/android {/android {\n    aaptOptions { noCompress "" }/' android/app/build.gradle
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
